@@ -146,7 +146,7 @@ public class MainActivity extends Activity {
         final String src = processed.getAbsolutePath();
         // คัดลอกรูปเข้าโฟลเดอร์ข้อมูลของ Settings ทุกผู้ใช้ (รวม space ที่สอง) ด้วย root
         final String cmd =
-                "for d in /data/user/*/com.android.settings; do "
+                "for d in /data/user/*/com.android.settings /data/user_de/*/com.android.settings; do "
                 + "[ -d \"$d\" ] || continue; "
                 + "o=$(stat -c %u:%g \"$d\"); "
                 + "mkdir -p \"$d/files\"; "
@@ -167,7 +167,7 @@ public class MainActivity extends Activity {
 
     private void resetImage() {
         final String cmd =
-                "rm -f /data/user/*/com.android.settings/files/" + FILE_NAME + "; "
+                "rm -f /data/user/*/com.android.settings/files/" + FILE_NAME + " /data/user_de/*/com.android.settings/files/" + FILE_NAME + "; "
                 + "echo removed; "
                 + "am force-stop com.android.settings";
         setStatus("กำลังคืนค่าเดิม...");
