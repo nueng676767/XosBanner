@@ -154,6 +154,7 @@ public class MainActivity extends Activity {
                 + "chown $o \"$d/files\" \"$d/files/" + FILE_NAME + "\"; "
                 + "chmod 660 \"$d/files/" + FILE_NAME + "\"; "
                 + "restorecon -R \"$d/files\"; "
+                + "ls -lZ \"$d/files/" + FILE_NAME + "\"; "
                 + "echo copied to $d/files; "
                 + "done; "
                 + "am force-stop com.android.settings";

@@ -4,6 +4,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
+import android.util.Log;
 import android.view.View;
 import android.widget.ImageView;
 
@@ -22,6 +23,7 @@ import de.robv.android.xposed.callbacks.XC_LoadPackage;
  */
 public class HookEntry implements IXposedHookLoadPackage {
 
+    private static final String TAG = "XosBanner";
     private static final String TARGET = "com.android.settings";
     private static final String BG_ID_NAME = "os_version_bg";
     private static final String FILE_NAME = "xos_card_bg.jpg";
@@ -67,6 +69,24 @@ public class HookEntry implements IXposedHookLoadPackage {
                         }
                     }
                 });
+
+        // ตอน view ถูกใส่เข้าหน้าจอ ตั้งรูปซ้ำอีกรอบ (กันกรณีโค้ดของ Settings ตั้งรูปทับภายหลัง)
+        XposedHelpers.findAndHookMethod(ImageView.class, "onAttachedToWindow",
+                new XC_MethodHook() {
+                    @Override
+                    protected void afterHookedMethod(MethodHookParam param) {
+                        try {
+                            ImageView iv = (ImageView) param.thisObject;
+                            if (!isBanner(iv)) return;
+                            Drawable d = custom(iv);
+                            Log.i(TAG, "attach: banner view found, custom image = " + (d != null));
+                            if (d != null) iv.setImageDrawable(d);
+                        } catch (Throwable t) {
+                            XposedBridge.log(t);
+                        }
+                    }
+                });
+        Log.i(TAG, "hooks installed in " + lpparam.packageName);
     }
 
     private static boolean isBanner(ImageView iv) {
@@ -74,17 +94,24 @@ public class HookEntry implements IXposedHookLoadPackage {
         if (id == View.NO_ID) return false;
         if (bgId == -1) {
             bgId = iv.getResources().getIdentifier(BG_ID_NAME, "id", TARGET);
+            Log.i(TAG, "resolved id " + BG_ID_NAME + " = " + bgId);
         }
         return bgId != 0 && id == bgId;
     }
 
     private static synchronized Drawable custom(ImageView iv) {
         File f = new File(iv.getContext().getFilesDir(), FILE_NAME);
-        if (!f.exists()) return null;
+        if (!f.exists()) {
+            Log.w(TAG, "image file missing: " + f.getAbsolutePath());
+            return null;
+        }
         long stamp = f.lastModified() ^ f.length();
         if (cached == null || stamp != cachedStamp) {
             Bitmap b = BitmapFactory.decodeFile(f.getAbsolutePath());
-            if (b == null) return null;
+            if (b == null) {
+                Log.w(TAG, "cannot decode (unreadable or bad image): " + f.getAbsolutePath());
+                return null;
+            }
             cached = b;
             cachedStamp = stamp;
         }
