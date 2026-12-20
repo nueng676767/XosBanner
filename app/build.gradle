@@ -1,0 +1,27 @@
+plugins {
+    id 'com.android.application'
+}
+android {
+    namespace 'com.example.xosbanner'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.example.xosbanner'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+dependencies {
+    // ตัวจริงมีอยู่ใน LSPosed แล้ว ใช้ stub แค่ตอน compile (ไม่ถูกแพ็กลง APK)
+    compileOnly project(':xposed-stub')
+}
