@@ -159,7 +159,7 @@ public class MainActivity extends Activity {
                 + "am force-stop com.android.settings";
         setStatus("กำลังใช้รูป...");
         new Thread(() -> {
-            String r = runSu(cmd);
+            String r = runSu(cmd, "copied to");
             runOnUiThread(() -> setStatus("เสร็จแล้ว เปิดหน้า \"โทรศัพท์ของฉัน\" ใหม่\n\n" + r));
         }).start();
     }
@@ -167,17 +167,40 @@ public class MainActivity extends Activity {
     private void resetImage() {
         final String cmd =
                 "rm -f /data/user/*/com.android.settings/files/" + FILE_NAME + "; "
+                + "echo removed; "
                 + "am force-stop com.android.settings";
         setStatus("กำลังคืนค่าเดิม...");
         new Thread(() -> {
-            String r = runSu(cmd);
+            String r = runSu(cmd, "removed");
             runOnUiThread(() -> setStatus("คืนค่าเดิมแล้ว\n\n" + r));
         }).start();
     }
 
-    private String runSu(String cmd) {
+    /**
+     * su ที่สืบทอด mount namespace ของแอป จะมองไม่เห็น /data/user/0/<แอปอื่น>
+     * จึงลองรันใน global mount namespace ก่อน (-M / -mm) แล้วค่อยถอยไป su ธรรมดา
+     */
+    private String runSu(String cmd, String marker) {
+        String[][] variants = {
+                {"su", "-M", "-c"},
+                {"su", "-mm", "-c"},
+                {"su", "-c"}
+        };
+        String last = "";
+        for (String[] v : variants) {
+            String r = exec(v, cmd);
+            last = "[" + String.join(" ", v) + "] " + r;
+            if (r.contains(marker)) return last;
+        }
+        return last;
+    }
+
+    private String exec(String[] prefix, String cmd) {
         try {
-            Process p = new ProcessBuilder("su", "-c", cmd).redirectErrorStream(true).start();
+            String[] full = new String[prefix.length + 1];
+            System.arraycopy(prefix, 0, full, 0, prefix.length);
+            full[prefix.length] = cmd;
+            Process p = new ProcessBuilder(full).redirectErrorStream(true).start();
             StringBuilder sb = new StringBuilder();
             try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
                 String line;
